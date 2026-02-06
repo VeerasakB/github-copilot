@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { 
+  CalendarIcon, 
+  CurrencyDollarIcon, 
+  ClipboardDocumentListIcon, 
+  ChatBubbleLeftEllipsisIcon 
+} from '@heroicons/react/24/outline';
 import api from '../services/api';
+import { StatCard } from '../components/molecules/StatCard';
+import { Card } from '../components/atoms/Card';
 
 interface Transaction {
   id: string;
@@ -161,6 +169,7 @@ export const DashboardPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    // ...existing code...
     const payload = {
       accountId: formData.accountId,
       categoryId: formData.categoryId,
@@ -203,70 +212,177 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6">แดชบอร์ด</h1>
+    <div>
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Dashboard</h1>
       
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h2 className="text-gray-500 text-sm font-medium">ยอดเงินรวม</h2>
-          <p className="text-3xl font-bold text-gray-900 mt-2">{formatCurrency(totalBalance)}</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h2 className="text-gray-500 text-sm font-medium">รายรับเดือนนี้</h2>
-          <p className="text-3xl font-bold text-income mt-2">{formatCurrency(monthlyIncome)}</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h2 className="text-gray-500 text-sm font-medium">รายจ่ายเดือนนี้</h2>
-          <p className="text-3xl font-bold text-expense mt-2">{formatCurrency(monthlyExpense)}</p>
+      {/* Summary Cards Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard 
+          title="ยอดเงินรวม (Total Balance)" 
+          value={formatCurrency(totalBalance)}
+          color="primary"
+          icon={<CurrencyDollarIcon className="h-8 w-8" />}
+        />
+        <StatCard 
+          title="รายรับเดือนนี้ (Monthly Income)" 
+          value={formatCurrency(monthlyIncome)}
+          color="success"
+          icon={<CalendarIcon className="h-8 w-8" />}
+        />
+        <StatCard 
+          title="รายจ่ายเดือนนี้ (Monthly Expense)" 
+          value={formatCurrency(monthlyExpense)}
+          color="danger" // Using danger for expense
+          icon={<ClipboardDocumentListIcon className="h-8 w-8" />}
+        />
+        <StatCard 
+          title="เงินออมสุทธิ (Net Savings)" 
+          value={formatCurrency(monthlyIncome - monthlyExpense)}
+          color="warning"
+          icon={<ChatBubbleLeftEllipsisIcon className="h-8 w-8" />}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Transactions List Area - spans full width for now unless we add charts */}
+        <div className="lg:col-span-12">
+          <Card className="mb-4">
+            <div className="py-3 px-6 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-lg">
+              <h6 className="m-0 font-bold text-indigo-700">รายการล่าสุด</h6>
+              <button
+                onClick={() => setIsFormOpen(true)}
+                className="bg-indigo-600 text-white px-3 py-1.5 rounded-md text-sm hover:bg-indigo-700 shadow-sm transition-colors"
+              >
+                + เพิ่มรายการ
+              </button>
+            </div>
+            
+            <div className="p-0">
+               {/* Transactions List */}
+               {loadingTransactions ? (
+                <div className="p-8 text-center text-gray-500">กำลังโหลด...</div>
+              ) : transactions.length === 0 ? (
+                <div className="p-8 text-center text-gray-500">
+                  ยังไม่มีรายการ คลิก "เพิ่มรายการ" เพื่อเริ่มต้น
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          วันที่
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          รายละเอียด
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          หมวดหมู่
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          บัญชี
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          จำนวนเงิน
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          จัดการ
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {transactions.map((transaction) => (
+                        <tr key={transaction.id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border-l-4" style={{ borderLeftColor: transaction.type === 'income' ? '#10B981' : '#EF4444' }}>
+                            {formatDate(transaction.date)}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900">{transaction.description}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <span
+                              className="px-2 py-1 rounded-full text-xs font-medium inline-flex items-center"
+                              style={{
+                                backgroundColor: transaction.category_color + '20',
+                                color: transaction.category_color,
+                              }}
+                            >
+                              <span className="w-2 h-2 rounded-full mr-1" style={{ backgroundColor: transaction.category_color }}></span>
+                              {transaction.category_name}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {transaction.account_name}
+                          </td>
+                          <td
+                            className={`px-6 py-4 whitespace-nowrap text-sm text-right font-bold ${
+                              transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
+                            }`}
+                          >
+                            {transaction.type === 'income' ? '+' : '-'}
+                            {formatCurrency(transaction.amount)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button
+                              onClick={() => handleEdit(transaction)}
+                              className="text-indigo-600 hover:text-indigo-900 mr-3"
+                            >
+                              แก้ไข
+                            </button>
+                            <button
+                              onClick={() => handleDelete(transaction.id)}
+                              className="text-red-600 hover:text-red-900"
+                              disabled={deleteMutation.isPending}
+                            >
+                              ลบ
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </Card>
         </div>
       </div>
 
-      {/* Transactions Section */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="p-6 border-b border-gray-200 flex justify-between items-center">
-          <h2 className="text-xl font-bold">รายการทั้งหมด</h2>
-          <button
-            onClick={() => setIsFormOpen(true)}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
-            + เพิ่มรายการ
-          </button>
-        </div>
-
-        {/* Transaction Form Modal */}
-        {isFormOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-              <h2 className="text-xl font-bold mb-4">
+       {/* Transaction Form Modal - kept same logic but updated container classes if needed */}
+       {isFormOpen && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
+            <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all">
+              <h2 className="text-xl font-bold mb-4 text-gray-800 border-b pb-2">
                 {editingTransaction ? 'แก้ไขรายการ' : 'เพิ่มรายการใหม่'}
               </h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Type */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">ประเภท</label>
-                  <div className="flex gap-4">
-                    <label className="flex items-center">
+                  <div className="flex gap-4 p-1 bg-gray-100 rounded-lg">
+                    <label className="flex-1 text-center cursor-pointer">
                       <input
                         type="radio"
                         name="type"
                         value="income"
                         checked={formData.type === 'income'}
                         onChange={(e) => setFormData({ ...formData, type: 'income', categoryId: '' })}
-                        className="mr-2"
+                        className="sr-only"
                       />
-                      <span className="text-income font-medium">รายรับ</span>
+                      <div className={`py-2 rounded-md text-sm font-medium transition-colors ${formData.type === 'income' ? 'bg-green-500 text-white shadow' : 'text-gray-500 hover:text-gray-900'}`}>
+                        รายรับ
+                      </div>
                     </label>
-                    <label className="flex items-center">
+                    <label className="flex-1 text-center cursor-pointer">
                       <input
                         type="radio"
                         name="type"
                         value="expense"
                         checked={formData.type === 'expense'}
                         onChange={(e) => setFormData({ ...formData, type: 'expense', categoryId: '' })}
-                        className="mr-2"
+                        className="sr-only"
                       />
-                      <span className="text-expense font-medium">รายจ่าย</span>
+                      <div className={`py-2 rounded-md text-sm font-medium transition-colors ${formData.type === 'expense' ? 'bg-red-500 text-white shadow' : 'text-gray-500 hover:text-gray-900'}`}>
+                        รายจ่าย
+                      </div>
                     </label>
                   </div>
                 </div>
@@ -274,15 +390,20 @@ export const DashboardPage: React.FC = () => {
                 {/* Amount */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">จำนวนเงิน (บาท)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={formData.amount}
-                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    placeholder="0.00"
-                  />
+                  <div className="relative rounded-md shadow-sm">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <span className="text-gray-500 sm:text-sm">฿</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={formData.amount}
+                      onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                      className="w-full pl-7 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="0.00"
+                    />
+                  </div>
                 </div>
 
                 {/* Date */}
@@ -347,11 +468,11 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {/* Buttons */}
-                <div className="flex gap-3 pt-4">
+                <div className="flex gap-3 pt-4 border-t mt-4">
                   <button
                     type="submit"
                     disabled={createMutation.isPending || updateMutation.isPending}
-                    className="flex-1 bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                    className="flex-1 bg-indigo-600 text-white py-2 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 shadow-sm"
                   >
                     {(createMutation.isPending || updateMutation.isPending)
                       ? 'กำลังบันทึก...'
@@ -362,7 +483,7 @@ export const DashboardPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCancel}
-                    className="flex-1 bg-gray-200 text-gray-700 py-2 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                    className="flex-1 bg-white text-gray-700 py-2 rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
                   >
                     ยกเลิก
                   </button>
@@ -371,90 +492,6 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
         )}
-
-        {/* Transactions List */}
-        {loadingTransactions ? (
-          <div className="p-8 text-center text-gray-500">กำลังโหลด...</div>
-        ) : transactions.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">
-            ยังไม่มีรายการ คลิก "เพิ่มรายการ" เพื่อเริ่มต้น
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    วันที่
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    รายละเอียด
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    หมวดหมู่
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    บัญชี
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    จำนวนเงิน
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    จัดการ
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {transactions.map((transaction) => (
-                  <tr key={transaction.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {formatDate(transaction.date)}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{transaction.description}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span
-                        className="px-2 py-1 rounded-full text-xs font-medium"
-                        style={{
-                          backgroundColor: transaction.category_color + '20',
-                          color: transaction.category_color,
-                        }}
-                      >
-                        {transaction.category_name}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {transaction.account_name}
-                    </td>
-                    <td
-                      className={`px-6 py-4 whitespace-nowrap text-sm text-right font-medium ${
-                        transaction.type === 'income' ? 'text-income' : 'text-expense'
-                      }`}
-                    >
-                      {transaction.type === 'income' ? '+' : '-'}
-                      {formatCurrency(transaction.amount)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => handleEdit(transaction)}
-                        className="text-indigo-600 hover:text-indigo-900 mr-4"
-                      >
-                        แก้ไข
-                      </button>
-                      <button
-                        onClick={() => handleDelete(transaction.id)}
-                        className="text-red-600 hover:text-red-900"
-                        disabled={deleteMutation.isPending}
-                      >
-                        ลบ
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

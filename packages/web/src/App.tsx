@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
 import { DashboardPage } from './pages/DashboardPage';
+import { AccountsPage } from './pages/AccountsPage';
+import { CategoriesPage } from './pages/CategoriesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,8 +22,8 @@ function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/accounts" element={<div className="p-8">บัญชี (Coming soon)</div>} />
-            <Route path="/categories" element={<div className="p-8">หมวดหมู่ (Coming soon)</div>} />
+            <Route path="/accounts" element={<AccountsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/reports" element={<div className="p-8">รายงาน (Coming soon)</div>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
